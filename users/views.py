@@ -8,6 +8,9 @@ from rest_framework.authtoken.models import Token
 from .models import ConfirmationCode
 from rest_framework.views import APIView
 import random
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 
 class AuthorizationAPIView(APIView):
@@ -15,10 +18,10 @@ class AuthorizationAPIView(APIView):
         serializer = UserAuthSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        username = serializer.validated_data['username']
+        email = serializer.validated_data['email']
         password = serializer.validated_data['password']
 
-        user = authenticate(username=username, password=password)
+        user = authenticate(email=email, password=password)
         if user:
             token, _ = Token.objects.get_or_create(user=user)
             return Response({'key': token.key})
@@ -30,15 +33,15 @@ class RegistrationAPIView(APIView):
         serializer = UserCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        username = serializer.validated_data.get('username')
+        email = serializer.validated_data.get('email')
         password = serializer.validated_data.get('password')
 
-        user = User.objects.create_user(username=username, password=password, is_active=False)
+        user = User.objects.create_user(email=email, password=password, is_active=False)
 
         code = ''.join([str(random.randint(0, 9)) for _ in range(6)])
         ConfirmationCode.objects.create(user=user, code=code)
 
-        print(f'Код подтверждения для пользователя {username}: {code}')  # Для отладки
+        print(f'Код подтверждения для пользователя {email}: {code}')  # Для отладки
 
         return Response(
             {'user_id': user.id, 'detail': 'Пользователь создан. Проверьте код подтверждения.'},
